@@ -1,0 +1,11 @@
+bin/
+obj/
+publish/
+out/
+dist/
+release/
+*.user
+.vs/
+*.log
+*.bak
+settings.json

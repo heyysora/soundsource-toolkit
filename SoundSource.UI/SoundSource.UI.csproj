@@ -1,0 +1,147 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The window, second attempt.
+
+       Avalonia rather than WPF because it is the same model without the Windows
+       ceiling: XAML, styles, data templates, bindings. That matters because the point
+       is one application for both platforms rather than two that drift.
+
+       A reference to SoundSource.Logic and nothing else, and the compiler is what keeps that
+       true.
+
+       Two target frameworks, matching SoundSource.Logic's own pair. net10.0 is the portable
+       one and the one Linux publishes; net10.0-windows exists so the Windows build of
+       the window links the Windows build of the engine and can therefore reach the code
+       behind #if WINDOWS. That is not a detail. Built as net10.0 alone, the window took
+       the non-Windows branch of every one of those on Windows, so it had no playback
+       device at all and told its reader that PipeWire, PulseAudio and ALSA were missing
+       while NAudio's WaveOut sat in the engine unreachable. Avalonia itself does not
+       care which moniker it is built for and all six of its packages resolve for either;
+       the suffix buys the platform-specific half of SoundSource.Logic and nothing else. -->
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFrameworks>net10.0;net10.0-windows</TargetFrameworks>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>SoundSource</AssemblyName>
+    <RootNamespace>SoundSource.UI</RootNamespace>
+    <!-- Windows carries ICU in the operating system, so the Windows build keeps full
+         globalization and a reader in a German locale goes on seeing German numbers.
+         Linux does not reliably have it, and a self-contained .NET app without ICU
+         fails before Main rather than falling back, which would break "nothing to
+         install" for the one platform that needed it. See the Linux half below.
+
+         Bundling ICU would cost about 30 MB against a 52 MB binary, so the cheaper
+         half of the trade was measured first: with globalization off the Chinese
+         category table comes out byte-identical, every self-test passes, and no list
+         changes order, because this code sorts with explicit ordinal comparers rather
+         than the current culture. What Linux loses is locale-styled numbers. -->
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <DebugType>embedded</DebugType>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <RollForward>LatestMajor</RollForward>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+
+    <Version>1.6.0</Version>
+    <Product>SoundSource</Product>
+    <Authors>heyysora</Authors>
+    <Company>heyysora</Company>
+    <Copyright>Copyright (c) 2026 Nikolas Becic and heyysora</Copyright>
+    <Description>Marvel Rivals sound toolkit — browse, preview, tag and re-pack Wwise soundbanks.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="12.1.3" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.1.3" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.1.3" />
+    <PackageReference Include="Avalonia.Controls.DataGrid" Version="12.1.2" />
+    <!-- Renders a window to a bitmap with no screen attached, which is how the layout
+         can be looked at on a build machine and checked by a test rather than by
+         someone remembering to open the app. -->
+    <PackageReference Include="Avalonia.Headless" Version="12.1.3" />
+    <PackageReference Include="Avalonia.Skia" Version="12.1.3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\SoundSource.Logic\SoundSource.Logic.csproj" />
+  </ItemGroup>
+
+  <!-- The Linux half of the note above. Conditioned on the runtime identifier rather
+       than on the target framework, because what decides this is the operating system
+       the published binary will run on, and the runtime identifier is what names that:
+       net10.0 is the portable moniker and can be published for Windows too. -->
+  <PropertyGroup Condition="'$(RuntimeIdentifier)' != '' And !$(RuntimeIdentifier.StartsWith('win'))">
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
+  <!-- The Linux window carries .NET, Skia and the fonts below, which made it 136 MB as a
+       plain single file. Compressed it is about half that, at the price of unpacking into
+       memory at start-up. Only a self-contained publish can compress, which the Linux one
+       is and the Windows one is not. -->
+  <PropertyGroup Condition="'$(RuntimeIdentifier)' != '' And !$(RuntimeIdentifier.StartsWith('win')) And '$(SelfContained)' == 'true'">
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+  </PropertyGroup>
+
+  <!-- Fonts, used everywhere but Windows.
+
+       Windows always has Segoe UI and a Chinese font, and the window was laid out against the
+       first of them. Linux has whatever the distribution put there, which Avalonia asks
+       fontconfig for: on a great many machines that is DejaVu Sans, wide enough that every
+       toolbar wrapped onto a second row, and on a stock WSL Ubuntu nothing at all that can draw
+       Chinese, so the Category column fell back to English. Inter is Avalonia's own interface
+       font and comes as a package; Noto Sans SC covers Chinese and the Japanese kana. Both are
+       under the SIL Open Font License, listed in THIRD-PARTY-NOTICES.md.
+
+       Inter is in every build regardless: Avalonia.Headless above depends on the package, so
+       naming it here only makes the dependency visible. Windows carries it unused. Noto Sans SC
+       is the one worth keeping out of a Windows publish, at 8 MB, so it and the code that
+       registers both fonts are conditioned on the runtime identifier like the vgmstream
+       payloads. A build with no runtime identifier takes them, and the window still uses them
+       only when it is not running on Windows (Fonts.cs). -->
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="12.1.3" />
+  </ItemGroup>
+  <PropertyGroup Condition="!$(RuntimeIdentifier.StartsWith('win'))">
+    <DefineConstants>$(DefineConstants);BUNDLED_FONTS</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="!$(RuntimeIdentifier.StartsWith('win'))">
+    <AvaloniaResource Include="..\vendor\fonts\NotoSansSC-Regular.otf" Link="Assets\Fonts\NotoSansSC-Regular.otf" />
+  </ItemGroup>
+
+  <!-- The notices of the native libraries the window draws with, which its single file carries
+       and the command line does not: Skia and HarfBuzz with everything linked into them (the
+       one notice SkiaSharp publishes for both), SkiaSharp's own licence, and ANGLE, the OpenGL
+       layer only a Windows build ships. Printed by the licences verb and written beside the unpacked
+       tools (Bundled.HostNotices); THIRD-PARTY-NOTICES.md names them. -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\vendor\notices\SkiaSharp-LICENSE.txt" LogicalName="SoundSource.notices.SkiaSharp-LICENSE.txt" />
+    <EmbeddedResource Include="..\vendor\notices\SkiaSharp-THIRD-PARTY-NOTICES.txt" LogicalName="SoundSource.notices.SkiaSharp-THIRD-PARTY-NOTICES.txt" />
+  </ItemGroup>
+  <ItemGroup Condition="!$(RuntimeIdentifier.StartsWith('linux'))">
+    <EmbeddedResource Include="..\vendor\notices\ANGLE-LICENSE.txt" LogicalName="SoundSource.notices.ANGLE-LICENSE.txt" />
+  </ItemGroup>
+
+  <!-- The distributable is the one exe. UAssetTool and UAssetAPI are compiled into it like
+       every other library; what the publish would otherwise leave beside it is debug symbols
+       (the vendor projects' and the native SkiaSharp and HarfBuzz ones, about 107 MB) and
+       UAssetTool's runtimeconfig and launcher, which matter only when UAssetTool runs as a
+       program of its own, which this app never does. Done here, so UAssetToolRivals itself is
+       left as it is.
+
+       UAssetTool is an Exe, and an Exe reached through a library is built twice by a publish
+       for a runtime: once for that runtime and once for none. Each copy brings a runtimeconfig
+       of the same name, which is an error (NETSDK1152), and a launcher named for the machine
+       that built it, so a Linux publish made on Windows carried a stray UAssetTool.exe. -->
+  <Target Name="PublishOnlyTheExe" AfterTargets="ComputeResolvedFilesToPublishList">
+    <ItemGroup>
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Extension)' == '.pdb'" />
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Filename)%(Extension)' == 'UAssetTool.runtimeconfig.json'" />
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(RelativePath)' == 'UAssetTool.exe' Or '%(RelativePath)' == 'UAssetTool'" />
+    </ItemGroup>
+  </Target>
+
+</Project>

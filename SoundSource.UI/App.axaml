@@ -1,0 +1,70 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="SoundSource.UI.App"
+             RequestedThemeVariant="Dark">
+
+  <!-- The theme is one line now.
+
+       The WPF version of this file was 488 lines, of which about 420 were control
+       templates rewritten from scratch: TextBox, Button, CheckBox, ComboBox,
+       ContextMenu, MenuItem, TabItem. None of them changed how anything behaved. They
+       existed because WPF's stock chrome repaints a disabled box, a dropdown popup or
+       a menu from system brushes, putting the window's light text on a white surface,
+       and the only way to stop it was to replace the template.
+
+       Fluent has a dark variant, so all of that is gone. What is left is the palette,
+       which is the part that was ever ours. -->
+
+  <Application.Styles>
+    <FluentTheme />
+    <!-- The grid is its own package in Avalonia, and so is its theme. -->
+    <StyleInclude Source="avares://Avalonia.Controls.DataGrid/Themes/Fluent.xaml"/>
+
+    <!-- App-wide finish: square-ish corners, hairline borders, no glow. -->
+    <Style Selector="TextBox">
+      <Setter Property="CornerRadius" Value="4"/>
+      <Setter Property="BorderThickness" Value="1"/>
+    </Style>
+    <Style Selector="Button">
+      <Setter Property="CornerRadius" Value="4"/>
+    </Style>
+    <Style Selector="Button.accent">
+      <Setter Property="Background" Value="{DynamicResource Accent}"/>
+      <Setter Property="Foreground" Value="#0E1116"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+    </Style>
+    <Style Selector="DataGridColumnHeader">
+      <Setter Property="FontSize" Value="12"/>
+      <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
+    </Style>
+  </Application.Styles>
+
+  <Application.Resources>
+    <!-- One neutral ramp and one accent. Surfaces step up in small increments so panels
+         separate by tone and a hairline, not by boxes. -->
+    <SolidColorBrush x:Key="Bg"       Color="#18191C"/>
+    <SolidColorBrush x:Key="Bg2"      Color="#1F2024"/>
+    <SolidColorBrush x:Key="Bg3"      Color="#2A2C31"/>
+    <SolidColorBrush x:Key="Line"     Color="#2F3237"/>
+    <SolidColorBrush x:Key="Fg"       Color="#E4E6EA"/>
+    <SolidColorBrush x:Key="Muted"    Color="#8D939B"/>
+    <SolidColorBrush x:Key="Accent"   Color="#6AA2F5"/>
+    <SolidColorBrush x:Key="Selected" Color="#243B5E"/>
+    <SolidColorBrush x:Key="Disabled" Color="#6A6E75"/>
+
+    <!-- Text versions of the row tints. The row colours are dark enough to sit
+         under text; as text themselves they have to be lifted to stay legible. -->
+    <SolidColorBrush x:Key="TagGreen"  Color="#6FD68F"/>
+    <SolidColorBrush x:Key="TagRed"    Color="#E88C97"/>
+    <SolidColorBrush x:Key="TagPurple" Color="#B79BE8"/>
+
+    <!-- Row state tints. Named rather than inline so the tree can mark a modded
+         .bnk with the same colour the grid uses for a modded row: one language
+         for "a mod changed this", wherever it appears. -->
+    <SolidColorBrush x:Key="RowModded" Color="#3B2A5C"/>
+    <SolidColorBrush x:Key="RowNew"    Color="#4A3570"/>
+    <SolidColorBrush x:Key="RowStaged" Color="#204A2F"/>
+    <SolidColorBrush x:Key="RowMuted"  Color="#5A2A33"/>
+    <SolidColorBrush x:Key="RowStripe" Color="#1C1D21"/>
+  </Application.Resources>
+</Application>

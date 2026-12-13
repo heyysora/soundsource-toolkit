@@ -1,0 +1,8 @@
+<Solution>
+
+  <Project Path="SoundSource.Core/SoundSource.Core.csproj" />
+  <Project Path="SoundSource.Logic/SoundSource.Logic.csproj" />
+  <Project Path="SoundSource.Cli/SoundSource.Cli.csproj" />
+  <Project Path="SoundSource.UI/SoundSource.UI.csproj" />
+
+</Solution>
